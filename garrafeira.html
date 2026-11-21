@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Garrafeira · Don Tasko</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#1b1410;--card:#2a201a;--line:#3d3027;--txt:#f3ebe3;--mut:#a8998b;--acc:#c0392b;--ok:#3f9b5a;--warn:#d4a017;--low:#e0603f}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:80px}
+header{position:sticky;top:0;z-index:5;background:#140f0c;border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}
+header small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px}
+.btn{background:var(--line);color:var(--txt);padding:9px 12px;font-size:14px}
+.btn.p{background:var(--acc)}
+main{max-width:760px;margin:0 auto;padding:12px}
+.tools{display:flex;gap:8px;margin-bottom:12px}
+.tools input{flex:1;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px 12px;font-size:15px}
+.sum{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--mut)}
+.sum b{color:var(--txt);font-size:16px;margin-right:4px}
+h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:18px 4px 8px}
+.row{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.row.low{border-left-color:var(--low)}
+.row.zero{border-left-color:var(--acc)}
+.row.okk{border-left-color:var(--ok)}
+.row.empty{border-left-color:var(--warn)}
+.info{flex:1;min-width:0}
+.nome{font-weight:600;font-size:16px}
+.meta{color:var(--mut);font-size:12px;margin-top:2px}
+.st{font-size:11px;color:var(--mut);margin-top:3px;min-height:14px}
+.st.s{color:var(--ok)}.st.e{color:var(--low)}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:40px;height:44px;background:var(--line);color:var(--txt);font-size:22px}
+.qty input{width:64px;height:44px;text-align:center;font-size:20px;font-weight:700;background:#120d0a;color:var(--txt);border:1px solid var(--line);border-radius:10px}
+.qty input:focus{outline:2px solid var(--acc)}
+.edit{background:none;color:var(--mut);font-size:18px;padding:6px}
+#login{max-width:360px;margin:60px auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+#login h2{color:var(--txt);font-size:18px;text-transform:none;letter-spacing:0;margin:0 0 14px}
+#login input,dialog input,dialog select{width:100%;margin-bottom:10px;background:#120d0a;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;font-size:15px}
+#login .btn{width:100%}
+.err{color:var(--low);font-size:13px;min-height:18px}
+dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:14px;width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog label{font-size:12px;color:var(--mut)}
+.drow{display:flex;gap:8px;justify-content:space-between;margin-top:6px}
+.hide{display:none!important}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.3s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Garrafeira <small id="sub">Don Tasko · stock do expositor</small></h1>
+  <button class="btn hide" id="bRefresh" title="Recarregar">↻</button>
+  <button class="btn hide" id="bOut">Sair</button>
+</header>
+
+<section id="login" class="hide">
+  <h2>Entrar</h2>
+  <input id="email" type="email" placeholder="Email" autocomplete="username">
+  <input id="pass" type="password" placeholder="Palavra-passe" autocomplete="current-password">
+  <div class="err" id="lerr"></div>
+  <button class="btn p" id="bLogin">Entrar</button>
+</section>
+
+<main id="app" class="hide">
+  <div class="tools">
+    <input id="q" type="search" placeholder="Procurar vinho...">
+    <button class="btn p" id="bAdd">+ Vinho</button>
+  </div>
+  <div class="tools">
+    <select id="grp" class="btn" style="flex:1">
+      <option value="categoria">Agrupar pela carta</option>
+      <option value="prateleira">Agrupar por prateleira</option>
+    </select>
+    <button class="btn" id="bLow">Só stock baixo</button>
+  </div>
+  <div class="sum" id="sum"></div>
+  <div id="list"></div>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="f">
+    <h3 id="dTitle" style="margin-top:0">Vinho</h3>
+    <label>Nome</label><input name="nome" required maxlength="80">
+    <label>Detalhe (produtor, tipo…)</label><input name="detalhe" maxlength="80">
+    <label>Secção da carta</label><input name="categoria" maxlength="40" list="cats">
+    <datalist id="cats"></datalist>
+    <label>Região</label><input name="regiao" maxlength="40">
+    <label>Preço na carta (€)</label><input name="preco" type="number" step="0.01" min="0">
+    <label>Prateleira</label><input name="prateleira" maxlength="40" list="prats">
+    <datalist id="prats"></datalist>
+    <label>Alerta quando stock ≤</label><input name="stock_minimo" type="number" min="0" value="2">
+    <div class="drow">
+      <button type="button" class="btn" id="dDel" style="color:var(--low)">Remover</button>
+      <span style="display:flex;gap:8px">
+        <button type="button" class="btn" id="dCancel">Cancelar</button>
+        <button type="submit" class="btn p">Guardar</button>
+      </span>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+const SB_URL = 'https://pqrqxvpzxqwblhxtmdns.supabase.co';
+const SB_KEY = 'sb_publishable_Vuk6Fzf26IbLGjjTGNL_5A_8vzr9B2U';
+const REST_ID = '04270fa5-28ce-4813-9735-1433375b5d68';
+const sb = supabase.createClient(SB_URL, SB_KEY);
+
+const $ = id => document.getElementById(id);
+let items = [], editing = null;
+const timers = {};
+
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); setTimeout(()=>el.classList.remove('on'),1800); }
+function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function ago(ts){
+  if(!ts) return '';
+  const m = Math.round((Date.now()-new Date(ts))/60000);
+  if(m<1) return 'agora mesmo';
+  if(m<60) return `há ${m} min`;
+  const h=Math.round(m/60); if(h<24) return `há ${h} h`;
+  return new Date(ts).toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'});
+}
+
+async function init(){
+  const { data:{ session } } = await sb.auth.getSession();
+  session ? showApp() : showLogin();
+}
+function showLogin(){ $('login').classList.remove('hide'); $('app').classList.add('hide'); $('bOut').classList.add('hide'); $('bRefresh').classList.add('hide'); }
+function showApp(){ $('login').classList.add('hide'); $('app').classList.remove('hide'); $('bOut').classList.remove('hide'); $('bRefresh').classList.remove('hide'); load(); }
+
+$('bLogin').onclick = async () => {
+  $('lerr').textContent='';
+  const { error } = await sb.auth.signInWithPassword({ email:$('email').value.trim(), password:$('pass').value });
+  if(error){ $('lerr').textContent='Email ou palavra-passe errados.'; return; }
+  showApp();
+};
+$('pass').onkeydown = e => { if(e.key==='Enter') $('bLogin').click(); };
+$('bOut').onclick = async () => { await sb.auth.signOut(); showLogin(); };
+$('bRefresh').onclick = () => load(true);
+
+async function load(manual){
+  const { data, error } = await sb.from('garrafeira_stock')
+    .select('*').eq('restaurante_id', REST_ID).eq('ativo', true).order('ordem');
+  if(error){ toast('Erro a carregar: '+error.message); if(error.code==='PGRST301') showLogin(); return; }
+  items = data;
+  if(!data.length){ $('list').innerHTML='<p style="color:var(--mut)">Sem vinhos (ou esta conta não tem acesso à Don Tasko).</p>'; }
+  render();
+  if(manual) toast('Atualizado');
+}
+
+function cls(it){
+  if(it.quantidade===null) return 'empty';
+  if(it.quantidade===0) return 'zero';
+  if(it.quantidade<=it.stock_minimo) return 'low';
+  return 'okk';
+}
+
+let onlyLow = false;
+$('bLow').onclick = () => { onlyLow=!onlyLow; $('bLow').classList.toggle('p', onlyLow); render(); };
+$('grp').onchange = () => { try{localStorage.setItem('garr_grp',$('grp').value)}catch(e){}; render(); };
+try{ const g=localStorage.getItem('garr_grp'); if(g) $('grp').value=g; }catch(e){}
+const eur = v => v==null ? '' : Number(v).toFixed(2).replace('.',',')+' €';
+
+function render(){
+  const q = $('q').value.trim().toLowerCase();
+  const key = $('grp').value;
+  let list = items.filter(i => !q || (i.nome+' '+(i.regiao||'')+' '+(i.detalhe||'')+' '+(i.categoria||'')).toLowerCase().includes(q));
+  if(onlyLow) list = list.filter(i => i.quantidade===null || i.quantidade<=i.stock_minimo);
+  if(key==='prateleira') list = [...list].sort((a,b)=>(a.prateleira||'~').localeCompare(b.prateleira||'~','pt')||a.ordem-b.ordem);
+  const groups = {};
+  list.forEach(i => (groups[i[key]||(key==='prateleira'?'Sem prateleira':'Outros')] ??= []).push(i));
+  $('list').innerHTML = Object.entries(groups).map(([g,arr]) =>
+    `<h2>${esc(g)}</h2>` + arr.map(it => `
+    <div class="row ${cls(it)}" id="r-${it.id}">
+      <div class="info">
+        <div class="nome">${esc(it.nome)}</div>
+        <div class="meta">${esc([it.detalhe, key==='prateleira'?it.categoria:it.prateleira, eur(it.preco)].filter(Boolean).join(' · '))}</div>
+        <div class="st" id="s-${it.id}">${it.quantidade===null?'Por contar':'Atualizado '+ago(it.updated_at)}</div>
+      </div>
+      <div class="qty">
+        <button data-d="-1" data-id="${it.id}">−</button>
+        <input type="number" inputmode="numeric" min="0" max="9999" id="q-${it.id}" value="${it.quantidade??''}" placeholder="?">
+        <button data-d="1" data-id="${it.id}">+</button>
+      </div>
+      <button class="edit" data-e="${it.id}" title="Editar">✎</button>
+    </div>`).join('')).join('');
+
+  const tot = items.reduce((s,i)=>s+(i.quantidade||0),0);
+  const low = items.filter(i=>i.quantidade!==null && i.quantidade<=i.stock_minimo).length;
+  const pend = items.filter(i=>i.quantidade===null).length;
+  $('sum').innerHTML = `<div><b>${tot}</b>garrafas</div><div><b>${items.length}</b>referências</div>`
+    + (low?`<div style="color:var(--low)"><b>${low}</b>em stock baixo</div>`:'')
+    + (pend?`<div style="color:var(--warn)"><b>${pend}</b>por contar</div>`:'');
+  const val = items.reduce((s,i)=>s+(i.quantidade||0)*(i.preco||0),0);
+  if(val) $('sum').innerHTML += `<div><b>${eur(val)}</b>a preço de carta</div>`;
+  $('prats').innerHTML = [...new Set(items.map(i=>i.prateleira).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
+  $('cats').innerHTML = [...new Set(items.map(i=>i.categoria).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
+}
+
+$('q').oninput = render;
+
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.e){ openDlg(items.find(i=>i.id===b.dataset.e)); return; }
+  const inp = $('q-'+b.dataset.id);
+  const v = Math.max(0, (parseInt(inp.value)||0) + parseInt(b.dataset.d));
+  inp.value = v; queueSave(b.dataset.id, v);
+});
+$('list').addEventListener('input', e => {
+  if(!e.target.id.startsWith('q-')) return;
+  const id = e.target.id.slice(2);
+  const raw = e.target.value.trim();
+  const v = raw==='' ? null : parseInt(raw);
+  if(v!==null && (isNaN(v)||v<0||v>9999)) return;
+  queueSave(id, v);
+});
+
+function queueSave(id, v){
+  const st = $('s-'+id); st.className='st'; st.textContent='A guardar…';
+  clearTimeout(timers[id]);
+  timers[id] = setTimeout(() => save(id, v), 700);
+}
+async function save(id, v){
+  const st = $('s-'+id);
+  const { data, error } = await sb.from('garrafeira_stock').update({ quantidade:v }).eq('id', id).select().single();
+  if(error){ st.className='st e'; st.textContent='Erro ao guardar — tenta outra vez'; return; }
+  const i = items.findIndex(x=>x.id===id); items[i]=data;
+  st.className='st s'; st.textContent='✓ Guardado';
+  const row=$('r-'+id); row.className='row '+cls(data);
+  // atualiza resumo sem perder o foco do campo
+  const tot = items.reduce((s,i)=>s+(i.quantidade||0),0);
+  $('sum').firstElementChild.innerHTML = `<b>${tot}</b>garrafas`;
+}
+
+// recarrega quando a página volta a ficar visível (ex.: tablet desbloqueado)
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState==='visible' && !$('app').classList.contains('hide')) load();
+});
+
+/* --- adicionar / editar / remover --- */
+function openDlg(it){
+  editing = it || null;
+  const f = $('f');
+  $('dTitle').textContent = it ? 'Editar vinho' : 'Novo vinho';
+  f.nome.value = it?.nome||''; f.detalhe.value = it?.detalhe||''; f.regiao.value = it?.regiao||'';
+  f.prateleira.value = it?.prateleira||''; f.stock_minimo.value = it?.stock_minimo ?? 2;
+  f.categoria.value = it?.categoria||''; f.preco.value = it?.preco ?? '';
+  $('dDel').classList.toggle('hide', !it);
+  $('dlg').showModal();
+}
+$('bAdd').onclick = () => openDlg(null);
+$('dCancel').onclick = () => $('dlg').close();
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target;
+  const rec = { nome:f.nome.value.trim(), detalhe:f.detalhe.value.trim()||null, regiao:f.regiao.value.trim()||null,
+    prateleira:f.prateleira.value.trim()||null, stock_minimo:parseInt(f.stock_minimo.value)||0,
+    categoria:f.categoria.value.trim()||null, preco:f.preco.value===''?null:Number(f.preco.value) };
+  if(!rec.nome) return;
+  let r;
+  if(editing) r = await sb.from('garrafeira_stock').update(rec).eq('id', editing.id);
+  else {
+    // fica no fim da sua secção da carta
+    const same = items.filter(i=>i.categoria===rec.categoria);
+    const ordem = same.length ? Math.max(...same.map(i=>i.ordem))+1 : Math.max(0,...items.map(i=>i.ordem))+10;
+    r = await sb.from('garrafeira_stock').insert({ ...rec, restaurante_id:REST_ID, ordem });
+  }
+  if(r.error){ toast('Erro: '+r.error.message); return; }
+  $('dlg').close(); toast('Guardado'); load();
+};
+$('dDel').onclick = async () => {
+  if(!editing || !confirm(`Remover "${editing.nome}" do expositor?`)) return;
+  const { error } = await sb.from('garrafeira_stock').update({ ativo:false }).eq('id', editing.id);
+  if(error){ toast('Erro: '+error.message); return; }
+  $('dlg').close(); toast('Removido'); load();
+};
+
+init();
+</script>
+</body>
+</html>
