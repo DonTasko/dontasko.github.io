@@ -325,21 +325,13 @@ body {
 
 /* ── pickup date ──────────────────────────────────────── */
 .pickup-wrap {
-  position: sticky;
-  bottom: 0;
-  z-index: 99;
   background: var(--surface);
-  border-top: 1px solid var(--border);
-  transition: transform 0.3s cubic-bezier(.4,0,.2,1);
-  transform: translateY(100%);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin-top: 1px;
 }
-.pickup-wrap.visible { transform: translateY(0); }
 .pickup-inner {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 1rem;
-  padding-left:  max(1rem, env(safe-area-inset-left, 0px));
-  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  padding: 1.2rem 1.4rem;
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -545,6 +537,16 @@ body {
 <main class="catalog">
   <div class="section-label">As nossas sobremesas</div>
   <div class="grid" id="grid"></div>
+
+  <!-- PICKUP DATE -->
+  <div class="pickup-wrap" id="pickupWrap" hidden>
+    <div class="pickup-inner">
+      <label class="pickup-label" for="pickupDate">📅 Data de levantamento</label>
+      <input type="date" id="pickupDate" class="pickup-input">
+      <p class="pickup-note">Natal: até 24 Dez (antes das 13h) · Ano Novo: 27 a 31 Dez</p>
+      <p class="pickup-note" id="pickupError" style="color:var(--red);display:none">⚠️ Dias 25 e 26 de Dezembro não disponíveis</p>
+    </div>
+  </div>
 </main>
 
 <!-- AVISO SINAL -->
@@ -565,16 +567,6 @@ body {
   <p class="footer-tariff">(Chamada para rede móvel nacional)</p>
   <p class="footer-contact">Don Tasko · Sobremesas caseiras de Natal & Ano Novo · Produção artesanal limitada</p>
 </footer>
-
-<!-- PICKUP DATE -->
-<div class="pickup-wrap" id="pickupWrap" hidden>
-  <div class="pickup-inner">
-    <label class="pickup-label" for="pickupDate">📅 Data de levantamento</label>
-    <input type="date" id="pickupDate" class="pickup-input">
-    <p class="pickup-note">Natal: até 24 Dez (antes das 13h) · Ano Novo: 27 a 31 Dez</p>
-    <p class="pickup-note" id="pickupError" style="color:var(--red);display:none">⚠️ Dias 25 e 26 de Dezembro não disponíveis</p>
-  </div>
-</div>
 
 <!-- CART BAR -->
 <div class="cart-bar" id="cartBar">
