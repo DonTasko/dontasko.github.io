@@ -1,4 +1,4 @@
-<title>Don Tasko — Sobremesas de Natal</title>
+<title>Don Tasko — Sobremesas de Natal & Ano Novo</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap">
@@ -528,8 +528,8 @@ body {
 
 <!-- HERO -->
 <header class="hero">
-  <div class="hero-eyebrow"><span>Take Away · Natal 2024</span></div>
-  <h1 class="hero-title">Sobremesas<br><em>de Natal</em></h1>
+  <div class="hero-eyebrow"><span>Take Away · Natal & Ano Novo 2024</span></div>
+  <h1 class="hero-title">Sobremesas<br><em>de Festa</em></h1>
   <p class="hero-subtitle">Feitas à mão, prontas a levar para a sua mesa</p>
   <div class="hero-badges">
     <span class="badge gold">🎄 Encomendas abertas</span>
@@ -560,7 +560,7 @@ body {
   <p>Para dúvidas ou encomendas personalizadas, contacte-nos diretamente</p>
   <p class="wa-number">📱 925 504 212</p>
   <p class="footer-tariff">(Chamada para rede móvel nacional)</p>
-  <p class="footer-contact">Don Tasko · Sobremesas caseiras de Natal · Produção artesanal limitada</p>
+  <p class="footer-contact">Don Tasko · Sobremesas caseiras de Natal & Ano Novo · Produção artesanal limitada</p>
 </footer>
 
 <!-- PICKUP DATE -->
@@ -568,7 +568,8 @@ body {
   <div class="pickup-inner">
     <label class="pickup-label" for="pickupDate">📅 Data de levantamento</label>
     <input type="date" id="pickupDate" class="pickup-input">
-    <p class="pickup-note">Levantamento em loja · até dia 24 (antes das 13h)</p>
+    <p class="pickup-note">Natal: até 24 Dez (antes das 13h) · Ano Novo: 27 a 31 Dez</p>
+    <p class="pickup-note" id="pickupError" style="color:var(--red);display:none">⚠️ Dias 25 e 26 de Dezembro não disponíveis</p>
   </div>
 </div>
 
@@ -810,7 +811,7 @@ function sendWhatsApp(e) {
   const [y,m,d] = dateVal.split('-');
   const dateFormatted = `${d}/${m}/${y}`;
   const msg = [
-    '🎄 *Encomenda — Sobremesas de Natal Don Tasko*',
+    '🎄 *Encomenda — Sobremesas de Natal & Ano Novo Don Tasko*',
     '',
     ...lines,
     '',
@@ -826,12 +827,25 @@ function sendWhatsApp(e) {
   window.open(url, '_blank');
 }
 
-// set date limits: today → 23 dec
+// set date limits: today → 31 dec, bloquear 25 e 26
 const inp = document.getElementById('pickupDate');
 const today = new Date().toISOString().slice(0,10);
-const maxDate = new Date().getFullYear() + '-12-24';
+const yr = new Date().getFullYear();
 inp.min = today;
-inp.max = maxDate;
+inp.max = `${yr}-12-31`;
+
+inp.addEventListener('change', () => {
+  const val = inp.value;
+  const errEl = document.getElementById('pickupError');
+  if (val === `${yr}-12-25` || val === `${yr}-12-26`) {
+    errEl.style.display = 'block';
+    inp.style.borderColor = 'var(--red)';
+    inp.value = '';
+  } else {
+    errEl.style.display = 'none';
+    inp.style.borderColor = '';
+  }
+});
 
 // init
 renderGrid();
